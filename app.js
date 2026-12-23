@@ -5580,11 +5580,14 @@ varying vec3 vArm, vOP, vON; uniform sampler2D uNoise; uniform float uSnow, uWhe
           csn *= smoothstep(-.9, .1, vON.y + .5);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .84, .88), csn * .92);
         }
-        ${r?`{ float lumT = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
-          diffuseColor.rgb *= 1. + 4. * (1. - smoothstep(0., .12, lumT)); }`:""}`).replace("#include <roughnessmap_fragment>",i?"float roughnessFactor = mix(vArm.x, .85, csn);":"float roughnessFactor = mix(roughness, .85, csn);").replace("#include <metalnessmap_fragment>",i?"float metalnessFactor = vArm.y * (1. - csn);":"float metalnessFactor = metalness * (1. - csn);").replace("#include <lights_physical_fragment>",`#include <lights_physical_fragment>
+        ${r?`{ vec3 pp = vOP;
+          float cabM = (1. - smoothstep(.66, .85, abs(pp.x))) * smoothstep(.14, .32, pp.y) * (1. - smoothstep(1.28, 1.5, pp.y))
+            * smoothstep(-1.12, -.78, pp.z) * (1. - smoothstep(1.5, 1.85, pp.z));
+          float lumT = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
+          diffuseColor.rgb *= 1. + 1.5 * (1. - smoothstep(0., .12, lumT)) + cabM * 10. * (1. - smoothstep(0., .06, lumT)); }`:""}`).replace("#include <roughnessmap_fragment>",i?"float roughnessFactor = mix(vArm.x, .85, csn);":"float roughnessFactor = mix(roughness, .85, csn);").replace("#include <metalnessmap_fragment>",i?"float metalnessFactor = vArm.y * (1. - csn);":"float metalnessFactor = metalness * (1. - csn);").replace("#include <lights_physical_fragment>",`#include <lights_physical_fragment>
         #ifdef USE_CLEARCOAT
           material.clearcoat *= 1. - csn;
-        #endif`).replace("#include <aomap_fragment>",`{ float ao = vArm.z; ${i?"ao = max(ao, .5);":""} reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= mix(ao * ao, 1., .12); reflectedLight.directSpecular *= mix(1., ao, .5);
+        #endif`).replace("#include <aomap_fragment>",`{ float ao = vArm.z; ${i?"ao = max(ao, .65);":""} reflectedLight.indirectDiffuse *= ao; reflectedLight.indirectSpecular *= mix(ao * ao, 1., .12); reflectedLight.directSpecular *= mix(1., ao, .5);
           #ifdef USE_CLEARCOAT
             clearcoatSpecularIndirect *= mix(ao * ao, 1., .15);
           #endif
